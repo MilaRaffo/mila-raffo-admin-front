@@ -18,14 +18,14 @@ interface RequestOptions extends RequestInit {
   retryWithRefresh?: boolean;
 }
 
+// El backend puede anidar el mensaje: { message: { message: "..." } }
 const getErrorMessage = (body: unknown, fallback: string) => {
-  if (
-    body &&
-    typeof body === "object" &&
-    "message" in body &&
-    typeof (body as { message?: unknown }).message === "string"
-  ) {
-    return (body as { message: string }).message;
+  let value: unknown = body;
+  for (let depth = 0; depth < 3; depth++) {
+    if (typeof value === "string") return value || fallback;
+    if (Array.isArray(value)) return value.join(". ") || fallback;
+    if (!value || typeof value !== "object") break;
+    value = (value as { message?: unknown }).message;
   }
   return fallback;
 };

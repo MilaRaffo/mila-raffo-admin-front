@@ -1,9 +1,7 @@
 import {
   List,
   DataTable,
-  TextField,
   BooleanBadgeField,
-  CreateButton,
   EditButton,
   DeleteButton,
 } from "@/components/admin";
@@ -16,9 +14,9 @@ export const SectionsList = () => (
       <DataTable.Col source="slug" label="Slug" />
       <DataTable.Col source="order" label="Orden" />
       <DataTable.Col source="isActive" label="Activo">
-        <BooleanBadgeField />
+        <BooleanBadgeField source="isActive" />
       </DataTable.Col>
-      <DataTable.Col label="Acciones" sortable={false}>
+      <DataTable.Col label="Acciones">
         <EditButton />
         <DeleteButton />
       </DataTable.Col>

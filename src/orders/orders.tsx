@@ -19,13 +19,15 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { Link } from "react-router";
 import { useCreatePath, useRecordContext } from "ra-core";
+import { useRefresh } from "ra-core";
+import { useState } from "react";
+import { apiRequest } from "@/lib/http-client";
 import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess } from "@/security/access";
 
 const orderStatusChoices = [
   { id: "pending", name: "pending" },
-  { id: "confirmed", name: "confirmed" },
   { id: "processing", name: "processing" },
   { id: "shipped", name: "shipped" },
   { id: "delivered", name: "delivered" },
@@ -98,6 +100,30 @@ const ShipmentLink = () => {
       </Link>
     </div>
   );
+};
+
+const ConfirmPaymentButton = () => {
+  const order = useRecordContext<{ id: string; paymentStatus: string; orderNumber: string }>();
+  const refresh = useRefresh();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  if (!order || order.paymentStatus !== 'pending') return null;
+
+  const confirmPayment = async () => {
+    if (!window.confirm(`¿Confirmar que recibiste el pago de ${order.orderNumber}? Se descontará stock.`)) return;
+    setSaving(true);
+    setError('');
+    try {
+      await apiRequest(`/orders/${order.id}/confirm-payment`, { method: 'PATCH' });
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo confirmar el pago.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return <div className="space-y-2"><button type="button" disabled={saving} onClick={confirmPayment} className={buttonVariants({ variant: 'default' })}>{saving ? 'Confirmando...' : 'Confirmar pago recibido'}</button>{error && <p role="alert" className="text-sm text-red-600">{error}</p>}</div>;
 };
 
 export const OrderList = () => (
@@ -195,6 +221,7 @@ export const OrderShow = () => (
           <div>
             <div className="text-xs text-muted-foreground">Pago</div>
             <TextField source="paymentStatus" />
+            <ConfirmPaymentButton />
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Total</div>

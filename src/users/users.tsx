@@ -18,28 +18,34 @@ import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess, useCurrentRole } from "@/security/access";
 
-export const UserList = () => (
-    <List title="Usuarios">
-        <DataTable>
-            <DataTable.Col source="id" label="ID">
-                <ShortIdField source="id" />
-            </DataTable.Col>
-            <DataTable.Col source="name" />
-            <DataTable.Col source="lastName" />
-            <DataTable.Col source="email" />
-            <DataTable.Col source="role" />
-            <DataTable.Col source="isActive" label="Activo">
-                <BooleanBadgeField source="isActive" trueLabel="Sí" falseLabel="No" />
-            </DataTable.Col>
-            <DataTable.Col label="Ver">
-                <ShowButton />
-            </DataTable.Col>
-            <DataTable.Col label="Editar">
-                <EditButton />
-            </DataTable.Col>
-        </DataTable>
-    </List>
-);
+export const UserList = () => {
+    const { role } = useCurrentRole();
+
+    return (
+        <List title="Usuarios">
+            <DataTable>
+                <DataTable.Col source="id" label="ID">
+                    <ShortIdField source="id" />
+                </DataTable.Col>
+                <DataTable.Col source="name" />
+                <DataTable.Col source="lastName" />
+                <DataTable.Col source="email" />
+                <DataTable.Col source="role" />
+                <DataTable.Col source="isActive" label="Activo">
+                    <BooleanBadgeField source="isActive" trueLabel="Sí" falseLabel="No" />
+                </DataTable.Col>
+                <DataTable.Col label="Ver">
+                    <ShowButton />
+                </DataTable.Col>
+                {role === "superadmin" ? (
+                    <DataTable.Col label="Editar">
+                        <EditButton />
+                    </DataTable.Col>
+                ) : null}
+            </DataTable>
+        </List>
+    );
+};
 
 export const UserCreate = () => (
     <CanAccess roles={["superadmin"]} fallback={<AccessDeniedCard title="Crear usuario" />}>
@@ -59,23 +65,21 @@ export const UserCreate = () => (
 );
 
 export const UserEdit = () => {
-    const { role } = useCurrentRole();
-
     return (
-        <Edit title="Editar usuario">
-            <SimpleForm>
-                <TextInput source="id" disabled />
-                <TextInput source="name" validate={validators.userName} />
-                <TextInput source="lastName" validate={validators.userLastName} />
-                <TextInput source="email" type="email" validate={validators.userEmail} />
-                <TextInput source="phone" validate={validators.userPhone} />
-                {role === "superadmin" ? (
+        <CanAccess roles={["superadmin"]} fallback={<AccessDeniedCard title="Editar usuario" />}>
+            <Edit title="Editar usuario">
+                <SimpleForm>
+                    <TextInput source="id" disabled />
+                    <TextInput source="name" validate={validators.userName} />
+                    <TextInput source="lastName" validate={validators.userLastName} />
+                    <TextInput source="email" type="email" validate={validators.userEmail} />
+                    <TextInput source="phone" validate={validators.userPhone} />
                     <ReferenceInput source="roleId" reference="roles" label="Rol">
                         <AutocompleteInput optionText="name" />
                     </ReferenceInput>
-                ) : null}
-            </SimpleForm>
-        </Edit>
+                </SimpleForm>
+            </Edit>
+        </CanAccess>
     );
 };
 

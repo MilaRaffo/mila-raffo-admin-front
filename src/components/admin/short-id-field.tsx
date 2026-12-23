@@ -9,11 +9,10 @@ export const ShortIdField = <
 >({
   source,
   record,
-  defaultValue,
   start = DEFAULT_START,
   end = DEFAULT_END,
 }: ShortIdFieldProps<RecordType>) => {
-  const value = useFieldValue({ source, record, defaultValue });
+  const value = useFieldValue({ source, record });
 
   if (value == null) {
     return null;

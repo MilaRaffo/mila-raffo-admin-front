@@ -6,33 +6,17 @@ import {
     Edit,
     EditButton,
     List,
-    ReferenceInput,
     Show,
     ShowButton,
     ShortIdField,
     SimpleForm,
     TextField,
     TextInput,
-    AutocompleteInput,
 } from "@/components/admin";
 import { validators } from "@/lib/validators";
 import { useRecordContext } from "ra-core";
 import { useState, useEffect } from "react";
 import { useFormContext } from "react-hook-form";
-
-const LeatherImageThumb = () => {
-    const record = useRecordContext<{ hex?: string }>();
-    if (!record?.hex) {
-        return <span className="text-xs text-muted-foreground">Sin color</span>;
-    }
-    return (
-        <div
-            className="h-12 w-12 rounded-md border-2 border-gray-300 shadow-sm"
-            style={{ backgroundColor: record.hex }}
-            title={record.hex}
-        />
-    );
-};
 
 const ColorPreview = () => {
     const record = useRecordContext<{ hex?: string }>();
