@@ -1,5 +1,4 @@
-import { createContext, useContext, useEffect } from "react";
-import { useStore } from "ra-core";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 type Theme = "dark" | "light" | "system";
 
@@ -32,7 +31,13 @@ export function ThemeProvider({
   storageKey = "theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useStore<Theme>(storageKey, defaultTheme);
+  const [theme, setThemeState] = useState<Theme>(() => {
+    if (typeof window === "undefined") return defaultTheme;
+    const stored = window.localStorage.getItem(storageKey);
+    return stored === "dark" || stored === "light" || stored === "system"
+      ? stored
+      : defaultTheme;
+  });
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -52,10 +57,13 @@ export function ThemeProvider({
     root.classList.add(theme);
   }, [theme]);
 
-  const value = {
+  const value = useMemo(() => ({
     theme,
-    setTheme,
-  };
+    setTheme: (nextTheme: Theme) => {
+      window.localStorage.setItem(storageKey, nextTheme);
+      setThemeState(nextTheme);
+    },
+  }), [storageKey, theme]);
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>

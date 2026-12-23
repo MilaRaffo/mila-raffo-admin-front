@@ -43,7 +43,6 @@ export const SectionEdit = () => (
         source="slug"
         label="Slug"
         validate={required()}
-        help="Identificador único para la sección"
       />
       <NumberInput
         source="order"
