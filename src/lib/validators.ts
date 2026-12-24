@@ -43,6 +43,7 @@ export const validators = {
   userPassword: [required(), minLength(8), maxLength(50)],
   userPhone: [maxLength(20)],
 
+  shippingCost: [number(), minValue(0)],
   orderTracking: [maxLength(100)],
   orderNotes: [maxLength(500)],
   addressName: [required(), minLength(2), maxLength(100)],

@@ -229,6 +229,14 @@ const sanitizePayload = (resource: string, data: any, operation: "create" | "upd
         return sanitizeVariantPayload(data, { includeProductId: true });
     }
 
+    if (resource === "orders" && operation === "update") {
+        return Object.fromEntries(
+            ["status", "trackingNumber", "shippingCost", "notes"]
+                .filter((field) => data[field] !== undefined)
+                .map((field) => [field, data[field]]),
+        );
+    }
+
     if (resource === "shipments") {
         const payload: Record<string, unknown> = {};
         if (data.status !== undefined) payload.status = data.status;

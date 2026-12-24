@@ -57,4 +57,12 @@ test("user writes send DTO fields, excluding read-only data and update passwords
     assert.deepEqual(requests, ["first", "second"].map((id) => ({
         path: `/users/${id}`, method: "PATCH", body: { name: editable.name },
     })));
+    requests.length = 0;
+
+    const orderFields = { status: "pending", trackingNumber: null, shippingCost: 15, notes: "Tocar timbre" };
+    const order = { id: "order-id", ...orderFields, total: 265, items: [{ id: "item" }], user: { id: "user-id" } };
+    await dataProvider.update("orders", { id: order.id, data: order, previousData: order });
+    assert.deepEqual(requests.pop(), {
+        path: "/orders/order-id", method: "PATCH", body: orderFields,
+    });
 });
