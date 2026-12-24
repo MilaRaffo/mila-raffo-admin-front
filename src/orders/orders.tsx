@@ -27,12 +27,13 @@ import { validators } from "@/lib/validators";
 import { CanAccess } from "@/security/access";
 
 const orderStatusChoices = [
-  { id: "pending", name: "pending" },
-  { id: "processing", name: "processing" },
-  { id: "shipped", name: "shipped" },
-  { id: "delivered", name: "delivered" },
-  { id: "cancelled", name: "cancelled" },
-  { id: "refunded", name: "refunded" },
+  { id: "pending", name: "Pendiente" },
+  { id: "confirmed", name: "Confirmado" },
+  { id: "processing", name: "En preparación" },
+  { id: "shipped", name: "Enviado" },
+  { id: "delivered", name: "Entregado" },
+  { id: "cancelled", name: "Cancelado" },
+  { id: "refunded", name: "Reembolsado" },
 ];
 
 const OrderItemsPanel = () => {
@@ -187,12 +188,30 @@ export const OrderCreate = () => (
   </CanAccess>
 );
 
+const ShippingCostInput = () => {
+  const order = useRecordContext<{ status: string; paymentStatus: string }>();
+  const editable = order?.status === "pending" && !["paid", "refunded"].includes(order.paymentStatus);
+  return (
+    <NumberInput
+      source="shippingCost"
+      label="Costo de envío (S/)"
+      min={0}
+      step={0.01}
+      disabled={!editable}
+      helperText={editable ? "Se suma al total. Guárdalo antes de confirmar el pago." : "No se puede cambiar después de confirmar el pago."}
+      validate={validators.shippingCost}
+    />
+  );
+};
+
 export const OrderEdit = () => (
   <CanAccess roles={["admin", "superadmin"]} fallback={<AccessDeniedCard title="Editar orden" />}>
-    <Edit title="Editar orden">
+    {/* Pessimistic: the total must be saved before the payment can be confirmed */}
+    <Edit title="Editar orden" mutationMode="pessimistic" redirect="show">
       <SimpleForm>
         <TextInput source="id" disabled />
         <SelectInput source="status" choices={orderStatusChoices} />
+        <ShippingCostInput />
         <TextInput source="trackingNumber" validate={validators.orderTracking} />
         <TextInput source="notes" multiline validate={validators.orderNotes} />
       </SimpleForm>
@@ -260,7 +279,13 @@ export const OrderShow = () => (
       </div>
       <div className="rounded-lg border p-4">
         <div className="mb-2 text-sm font-medium text-muted-foreground">Cliente</div>
-        <TextField source="user.email" />
+        <div className="flex flex-col gap-3">
+          <TextField source="user.email" />
+          <div>
+            <div className="text-xs text-muted-foreground">WhatsApp</div>
+            <TextField source="shippingAddress.phone" />
+          </div>
+        </div>
       </div>
       <div className="rounded-lg border p-4">
         <div className="mb-2 text-sm font-medium text-muted-foreground">Notas</div>
@@ -272,6 +297,7 @@ export const OrderShow = () => (
           <TextField source="shippingAddress.firstName" />
           <TextField source="shippingAddress.lastName" />
           <TextField source="shippingAddress.streetAddress" />
+          <TextField source="shippingAddress.apartment" />
           <TextField source="shippingAddress.city" />
           <TextField source="shippingAddress.stateProvince" />
           <TextField source="shippingAddress.postalCode" />
