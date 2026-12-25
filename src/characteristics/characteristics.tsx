@@ -4,6 +4,7 @@ import {
     Edit,
     EditButton,
     List,
+    SelectField,
     SelectInput,
     Show,
     ShowButton,
@@ -15,9 +16,9 @@ import {
 import { validators } from "@/lib/validators";
 
 const dataTypeChoices = [
-    { id: "number", name: "number" },
-    { id: "text", name: "text" },
-    { id: "boolean", name: "boolean" },
+    { id: "number", name: "Número" },
+    { id: "text", name: "Texto" },
+    { id: "boolean", name: "Sí / No" },
 ];
 
 const unitChoices = [
@@ -37,7 +38,9 @@ export const CharacteristicList = () => (
                 <ShortIdField source="id" />
             </DataTable.Col>
             <DataTable.Col source="name" />
-            <DataTable.Col source="dataType" />
+            <DataTable.Col source="dataType">
+                <SelectField source="dataType" choices={dataTypeChoices} />
+            </DataTable.Col>
             <DataTable.Col source="units" />
             <DataTable.Col label="Ver">
                 <ShowButton />
@@ -85,7 +88,7 @@ export const CharacteristicShow = () => (
                 </div>
                 <div>
                     <div className="text-xs text-muted-foreground">Tipo de dato</div>
-                    <TextField source="dataType" />
+                    <SelectField source="dataType" choices={dataTypeChoices} />
                 </div>
                 <div>
                     <div className="text-xs text-muted-foreground">Unidad</div>

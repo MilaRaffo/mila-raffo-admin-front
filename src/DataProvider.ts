@@ -190,7 +190,35 @@ const sanitizeVariantPayload = (data: VariantPayloadInput, options: { includePro
     return payload;
 };
 
+// Fields accepted by each backend DTO. The backend rejects any other field
+// (forbidNonWhitelisted), so never send the full record back.
+const writableFields: Record<string, string[]> = {
+    categories: ["name", "slug", "description", "parentId", "active"],
+    characteristics: ["name", "dataType", "units"],
+    colors: ["name", "code", "hex", "isActive"],
+    images: ["alt", "variantId"],
+    sections: ["type", "title", "subtitle", "slug", "isActive", "order"],
+};
+
+const relationFields = ["parentId", "variantId"];
+
+const pickWritableFields = (fields: string[], data: Record<string, unknown>) =>
+    Object.fromEntries(
+        fields.filter((field) => data[field] !== undefined)
+            .map((field) => [
+                field,
+                relationFields.includes(field) ? data[field] || null : data[field],
+            ]),
+    );
+
+// The sections endpoint only exposes PUT for updates.
+const getUpdateMethod = (resource: string) => (resource === "sections" ? "PUT" : "PATCH");
+
 const sanitizePayload = (resource: string, data: any, operation: "create" | "update" = "update") => {
+    if (writableFields[resource]) {
+        return pickWritableFields(writableFields[resource], data);
+    }
+
     if (resource === "users") {
         const fields = ["name", "lastName", "email", "phone", "roleId"];
         if (operation === "create") fields.push("password");
@@ -500,7 +528,7 @@ export const dataProvider: DataProvider = {
         }
 
         const record = await apiRequest<RaRecord>(`${basePath}/${params.id}`, {
-            method: "PATCH",
+            method: getUpdateMethod(resource),
             body: JSON.stringify(sanitizePayload(resource, params.data)),
         });
 
@@ -517,7 +545,7 @@ export const dataProvider: DataProvider = {
                 : sanitizePayload(resource, params.data);
 
             await apiRequest(`${basePath}/${id}`, {
-                method: "PATCH",
+                method: getUpdateMethod(resource),
                 body: JSON.stringify(payload),
             });
             return id;

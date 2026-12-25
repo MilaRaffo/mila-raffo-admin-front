@@ -67,7 +67,7 @@ export const ColorCreate = () => (
                 placeholder="#000000"
                 validate={validators.leatherColor}
             />
-            <BooleanInput source="isActive" label="Activo" />
+            <BooleanInput source="isActive" label="Activo" defaultValue={true} />
         </SimpleForm>
     </Create>
 );

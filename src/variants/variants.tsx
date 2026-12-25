@@ -197,7 +197,7 @@ const VariantCreateForm = () => {
         <TextInput source="sku" validate={validators.sku} />
         <NumberInput source="price" min={0} step={0.01} validate={validators.price} />
         <NumberInput source="stock" min={0} step={1} label="Stock" />
-        <BooleanInput source="isAvailable" />
+        <BooleanInput source="isAvailable" defaultValue={true} />
         <ReferenceInput source="colorId" reference="colors" label="Color">
           <AutocompleteInput optionText="name" />
         </ReferenceInput>

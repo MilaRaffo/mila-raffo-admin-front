@@ -65,4 +65,24 @@ test("user writes send DTO fields, excluding read-only data and update passwords
     assert.deepEqual(requests.pop(), {
         path: "/orders/order-id", method: "PATCH", body: orderFields,
     });
+
+    // Read-only fields and relations are rejected by the backend, so they must not be sent.
+    const base = { id: "x", createdAt: "2026", updatedAt: "2026", deletedAt: null };
+    const cases = [
+        ["categories", "PATCH", { name: "Bolsos", slug: "bolsos", description: null, parentId: null, active: true }, { parent: null, children: [] }],
+        ["images", "PATCH", { alt: "Foto", variantId: "variant-id" }, { url: "https://x", variant: { id: "variant-id" } }],
+        ["sections", "PUT", { type: "hero", title: "Inicio", subtitle: null, slug: "inicio", isActive: true, order: 0 }, { items: [] }],
+        ["colors", "PATCH", { name: "Negro", code: "negro", hex: "#000000", isActive: true }, { image: null }],
+        ["characteristics", "PATCH", { name: "Alto", dataType: "number", units: "cm" }, {}],
+    ];
+    for (const [resource, method, body, extra] of cases) {
+        const data = { ...base, ...body, ...extra };
+        await dataProvider.update(resource, { id: "x", data, previousData: data });
+        assert.deepEqual(requests.pop(), { path: `/${resource}/x`, method, body });
+        await dataProvider.updateMany(resource, { ids: ["x"], data });
+        assert.deepEqual(requests.pop(), { path: `/${resource}/x`, method, body });
+    }
+
+    await dataProvider.update("categories", { id: "x", data: { parentId: "" }, previousData: {} });
+    assert.deepEqual(requests.pop().body, { parentId: null });
 });

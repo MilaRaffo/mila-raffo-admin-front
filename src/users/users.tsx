@@ -6,6 +6,7 @@ import {
     EditButton,
     List,
     ReferenceInput,
+    SelectField,
     Show,
     ShowButton,
     ShortIdField,
@@ -17,6 +18,15 @@ import {
 import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess, useCurrentRole } from "@/security/access";
+
+const roleChoices = [
+    { id: "client", name: "Cliente" },
+    { id: "admin", name: "Administrador" },
+    { id: "superadmin", name: "Superadministrador" },
+];
+
+const getRoleLabel = (role?: { name?: string }) =>
+    roleChoices.find(({ id }) => id === role?.name)?.name ?? role?.name ?? "";
 
 export const UserList = () => {
     const { role } = useCurrentRole();
@@ -30,7 +40,9 @@ export const UserList = () => {
                 <DataTable.Col source="name" />
                 <DataTable.Col source="lastName" />
                 <DataTable.Col source="email" />
-                <DataTable.Col source="role" />
+                <DataTable.Col source="role">
+                    <SelectField source="role" choices={roleChoices} />
+                </DataTable.Col>
                 <DataTable.Col source="isActive" label="Activo">
                     <BooleanBadgeField source="isActive" trueLabel="Sí" falseLabel="No" />
                 </DataTable.Col>
@@ -57,7 +69,7 @@ export const UserCreate = () => (
                 <TextInput source="password" type="password" validate={validators.userPassword} />
                 <TextInput source="phone" validate={validators.userPhone} />
                 <ReferenceInput source="roleId" reference="roles" label="Rol">
-                    <AutocompleteInput optionText="name" validate={validators.required()} />
+                    <AutocompleteInput optionText={getRoleLabel} validate={validators.required()} />
                 </ReferenceInput>
             </SimpleForm>
         </Create>
@@ -75,7 +87,7 @@ export const UserEdit = () => {
                     <TextInput source="email" type="email" validate={validators.userEmail} />
                     <TextInput source="phone" validate={validators.userPhone} />
                     <ReferenceInput source="roleId" reference="roles" label="Rol">
-                        <AutocompleteInput optionText="name" />
+                        <AutocompleteInput optionText={getRoleLabel} />
                     </ReferenceInput>
                 </SimpleForm>
             </Edit>
@@ -107,12 +119,12 @@ export const UserShow = () => (
                 <div className="mb-2 text-sm font-medium text-muted-foreground">Cuenta</div>
                 <div className="flex flex-col gap-3">
                     <div>
-                        <div className="text-xs text-muted-foreground">Email</div>
+                        <div className="text-xs text-muted-foreground">Correo</div>
                         <TextField source="email" />
                     </div>
                     <div>
                         <div className="text-xs text-muted-foreground">Rol</div>
-                        <TextField source="role" />
+                        <SelectField source="role" choices={roleChoices} />
                     </div>
                     <div>
                         <div className="text-xs text-muted-foreground">Estado</div>
