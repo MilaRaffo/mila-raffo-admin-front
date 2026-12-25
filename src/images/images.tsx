@@ -50,7 +50,7 @@ const ImagePreview = () => {
 export const ImageList = () => (
   <List title="Imágenes">
     <DataTable>
-      <DataTable.Col source="url" label="Preview">
+      <DataTable.Col source="url" label="Vista previa">
         <ImageThumb />
       </DataTable.Col>
       <DataTable.Col source="id" label="ID">

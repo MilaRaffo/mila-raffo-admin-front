@@ -9,6 +9,7 @@ import {
   Edit,
   EditButton,
   List,
+  SelectField,
   SelectInput,
   Show,
   ShowButton,
@@ -25,16 +26,7 @@ import { apiRequest } from "@/lib/http-client";
 import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess } from "@/security/access";
-
-const orderStatusChoices = [
-  { id: "pending", name: "Pendiente" },
-  { id: "confirmed", name: "Confirmado" },
-  { id: "processing", name: "En preparación" },
-  { id: "shipped", name: "Enviado" },
-  { id: "delivered", name: "Entregado" },
-  { id: "cancelled", name: "Cancelado" },
-  { id: "refunded", name: "Reembolsado" },
-];
+import { orderStatusChoices, paymentStatusChoices, shipmentStatusChoices } from "@/orders/statusChoices";
 
 const OrderItemsPanel = () => {
   const record = useRecordContext<{ items?: Array<Record<string, unknown>> }>();
@@ -78,7 +70,9 @@ const ShipmentLink = () => {
   return (
     <div className="flex flex-col items-start gap-2">
       <div className="text-sm">
-        <span>{shipment.status}</span>
+        <span>
+          {shipmentStatusChoices.find(({ id }) => id === shipment.status)?.name ?? shipment.status}
+        </span>
         {shipment.courier ? (
           <span className="text-muted-foreground"> · {shipment.courier}</span>
         ) : null}
@@ -134,8 +128,12 @@ export const OrderList = () => (
         <ShortIdField source="id" />
       </DataTable.Col>
       <DataTable.Col source="orderNumber" label="Número" />
-      <DataTable.Col source="status" />
-      <DataTable.Col source="paymentStatus" label="Pago" />
+      <DataTable.Col source="status">
+        <SelectField source="status" choices={orderStatusChoices} />
+      </DataTable.Col>
+      <DataTable.Col source="paymentStatus" label="Pago">
+        <SelectField source="paymentStatus" choices={paymentStatusChoices} />
+      </DataTable.Col>
       <DataTable.Col source="total" />
       <DataTable.Col source="user.email" label="Cliente" />
       <DataTable.Col label="Ver">
@@ -152,7 +150,7 @@ export const OrderCreate = () => (
   <CanAccess roles={["admin", "superadmin"]} fallback={<AccessDeniedCard title="Crear orden" />}>
     <Create title="Crear orden">
       <SimpleForm>
-        <ArrayInput source="items" label="Items">
+        <ArrayInput source="items" label="Productos">
           <SimpleFormIterator>
             <ReferenceInput source="variantId" reference="variants" label="Variante">
               <SelectInput optionText="sku" validate={validators.required()} />
@@ -235,11 +233,11 @@ export const OrderShow = () => (
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Estado</div>
-            <TextField source="status" />
+            <SelectField source="status" choices={orderStatusChoices} />
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Pago</div>
-            <TextField source="paymentStatus" />
+            <SelectField source="paymentStatus" choices={paymentStatusChoices} />
             <ConfirmPaymentButton />
           </div>
           <div>
@@ -247,7 +245,7 @@ export const OrderShow = () => (
             <TextField source="total" />
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Tracking</div>
+            <div className="text-xs text-muted-foreground">N.º de seguimiento</div>
             <TextField source="trackingNumber" />
           </div>
           <div>

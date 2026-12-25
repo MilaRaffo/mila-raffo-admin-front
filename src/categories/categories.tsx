@@ -94,7 +94,7 @@ export const CategoryCreate = () => (
             <ReferenceInput source="parentId" reference="categories" label="Categoría padre">
                 <AutocompleteInput optionText="name" validate={validators.uuid} />
             </ReferenceInput>
-            <BooleanInput source="active" />
+            <BooleanInput source="active" defaultValue={true} />
         </SimpleForm>
     </Create>
 );

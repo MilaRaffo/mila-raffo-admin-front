@@ -3,6 +3,7 @@ import {
   Edit,
   EditButton,
   List,
+  SelectField,
   SelectInput,
   Show,
   ShowButton,
@@ -14,12 +15,7 @@ import {
 import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess } from "@/security/access";
-
-const shipmentStatusChoices = [
-  { id: "En preparacion", name: "En preparacion" },
-  { id: "Enviado", name: "Enviado" },
-  { id: "Entregado", name: "Entregado" },
-];
+import { orderStatusChoices, paymentStatusChoices, shipmentStatusChoices } from "@/orders/statusChoices";
 
 export const ShipmentList = () => (
   <List title="Envíos">
@@ -27,11 +23,15 @@ export const ShipmentList = () => (
       <DataTable.Col source="id" label="ID">
         <ShortIdField source="id" />
       </DataTable.Col>
-      <DataTable.Col source="status" label="Estado" />
+      <DataTable.Col source="status" label="Estado">
+        <SelectField source="status" choices={shipmentStatusChoices} />
+      </DataTable.Col>
       <DataTable.Col source="courier" label="Courier" />
-      <DataTable.Col source="trackingNumber" label="Tracking" />
+      <DataTable.Col source="trackingNumber" label="N.º de seguimiento" />
       <DataTable.Col source="order.orderNumber" label="Orden" />
-      <DataTable.Col source="order.paymentStatus" label="Pago" />
+      <DataTable.Col source="order.paymentStatus" label="Pago">
+        <SelectField source="order.paymentStatus" choices={paymentStatusChoices} />
+      </DataTable.Col>
       <DataTable.Col label="Ver">
         <ShowButton />
       </DataTable.Col>
@@ -59,7 +59,7 @@ export const ShipmentEdit = () => (
         <TextInput source="courier" label="Courier" />
         <TextInput
           source="trackingNumber"
-          label="Tracking"
+          label="N.º de seguimiento"
           validate={validators.orderTracking}
         />
       </SimpleForm>
@@ -81,14 +81,14 @@ export const ShipmentShow = () => (
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Estado</div>
-            <TextField source="status" />
+            <SelectField source="status" choices={shipmentStatusChoices} />
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Courier</div>
             <TextField source="courier" />
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Tracking</div>
+            <div className="text-xs text-muted-foreground">N.º de seguimiento</div>
             <TextField source="trackingNumber" />
           </div>
         </div>
@@ -109,11 +109,11 @@ export const ShipmentShow = () => (
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Estado</div>
-            <TextField source="order.status" />
+            <SelectField source="order.status" choices={orderStatusChoices} />
           </div>
           <div>
             <div className="text-xs text-muted-foreground">Pago</div>
-            <TextField source="order.paymentStatus" />
+            <SelectField source="order.paymentStatus" choices={paymentStatusChoices} />
           </div>
         </div>
       </div>
