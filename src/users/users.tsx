@@ -18,6 +18,7 @@ import {
 import { AccessDeniedCard } from "@/components/security/AccessDeniedCard";
 import { validators } from "@/lib/validators";
 import { CanAccess, useCurrentRole } from "@/security/access";
+import { UserPasswordActions } from "./UserPasswordActions";
 
 const roleChoices = [
     { id: "client", name: "Cliente" },
@@ -90,6 +91,7 @@ export const UserEdit = () => {
                         <AutocompleteInput optionText={getRoleLabel} />
                     </ReferenceInput>
                 </SimpleForm>
+                <UserPasswordActions />
             </Edit>
         </CanAccess>
     );
@@ -133,5 +135,6 @@ export const UserShow = () => (
                 </div>
             </div>
         </div>
+        <UserPasswordActions />
     </Show>
 );
