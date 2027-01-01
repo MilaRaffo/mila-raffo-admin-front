@@ -67,7 +67,13 @@ export const UserCreate = () => (
                 <TextInput source="name" validate={validators.userName} />
                 <TextInput source="lastName" validate={validators.userLastName} />
                 <TextInput source="email" type="email" validate={validators.userEmail} />
-                <TextInput source="password" type="password" validate={validators.userPassword} />
+                <TextInput
+                    source="password"
+                    type="password"
+                    autoComplete="new-password"
+                    validate={validators.userPassword}
+                    helperText="Opcional. Al crear la cuenta, el usuario recibe un correo con un enlace de 24 horas para establecer su contraseña."
+                />
                 <TextInput source="phone" validate={validators.userPhone} />
                 <ReferenceInput source="roleId" reference="roles" label="Rol">
                     <AutocompleteInput optionText={getRoleLabel} validate={validators.required()} />

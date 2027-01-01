@@ -40,7 +40,7 @@ export const validators = {
   userName: [required(), minLength(2), maxLength(100)],
   userLastName: [required(), minLength(2), maxLength(100)],
   userEmail: [required(), email()],
-  userPassword: [required(), minLength(8), maxLength(50)],
+  userPassword: [minLength(8), maxLength(50)],
   userPhone: [maxLength(20)],
 
   shippingCost: [number(), minValue(0)],
