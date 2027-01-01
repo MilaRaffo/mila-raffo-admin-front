@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Copy, Eye, EyeOff, KeyRound, Mail, RefreshCw } from "lucide-react";
 import { useGetIdentity, useNotify, useRecordContext } from "ra-core";
-import { Confirm } from "@/components/admin/confirm";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -10,12 +9,16 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiRequest, HttpError } from "@/lib/http-client";
 import { CanAccess } from "@/security/access";
 import { generatePassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./password";
+
+// Los correos largos deben partirse para que el diálogo quepa en móvil.
+const DIALOG_CLASS = "[overflow-wrap:anywhere]";
 
 interface UserRecord {
     id: string;
@@ -32,11 +35,17 @@ const getErrorText = (error: unknown, fallback: string) => {
     return fallback;
 };
 
-const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void }) => {
+interface PasswordFormProps {
+    user: UserRecord;
+    saving: boolean;
+    setSaving: (saving: boolean) => void;
+    onClose: () => void;
+}
+
+const PasswordForm = ({ user, saving, setSaving, onClose }: PasswordFormProps) => {
     const notify = useNotify();
     const [password, setPassword] = useState("");
     const [visible, setVisible] = useState(false);
-    const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
     const generate = () => {
@@ -57,8 +66,10 @@ const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
-        if (password.length < PASSWORD_MIN_LENGTH) {
-            setError(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
+        if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+            setError(
+                `La contraseña debe tener entre ${PASSWORD_MIN_LENGTH} y ${PASSWORD_MAX_LENGTH} caracteres.`,
+            );
             return;
         }
         setSaving(true);
@@ -72,6 +83,7 @@ const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void
             onClose();
         } catch (cause) {
             setError(getErrorText(cause, "No se pudo cambiar la contraseña. Inténtalo de nuevo."));
+        } finally {
             setSaving(false);
         }
     };
@@ -80,7 +92,7 @@ const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void
         <form onSubmit={(event) => void submit(event)} noValidate className="grid gap-4">
             <DialogHeader>
                 <DialogTitle>Cambiar contraseña</DialogTitle>
-                <DialogDescription className="break-words">
+                <DialogDescription>
                     Nueva contraseña para {user.email}. Se cerrarán sus sesiones abiertas.
                 </DialogDescription>
             </DialogHeader>
@@ -91,8 +103,10 @@ const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void
                         id="new-user-password"
                         type={visible ? "text" : "password"}
                         value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        maxLength={PASSWORD_MAX_LENGTH}
+                        onChange={(event) => {
+                            setPassword(event.target.value);
+                            setError("");
+                        }}
                         autoComplete="new-password"
                         spellCheck={false}
                         disabled={saving}
@@ -151,33 +165,97 @@ const PasswordForm = ({ user, onClose }: { user: UserRecord; onClose: () => void
     );
 };
 
-const PasswordSection = () => {
-    const user = useRecordContext<UserRecord>();
-    const { identity } = useGetIdentity();
+const PasswordDialog = ({ user }: { user: UserRecord }) => {
+    const [open, setOpen] = useState(false);
+    const [saving, setSaving] = useState(false);
+
+    return (
+        // No se cierra mientras guarda: si falla, el error debe verse.
+        <Dialog open={open} onOpenChange={(next) => !saving && setOpen(next)}>
+            <DialogTrigger asChild>
+                <Button type="button" variant="outline">
+                    <KeyRound />
+                    Cambiar contraseña
+                </Button>
+            </DialogTrigger>
+            <DialogContent className={DIALOG_CLASS}>
+                <PasswordForm
+                    user={user}
+                    saving={saving}
+                    setSaving={setSaving}
+                    onClose={() => setOpen(false)}
+                />
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+const EmailDialog = ({ user }: { user: UserRecord }) => {
     const notify = useNotify();
-    const [dialog, setDialog] = useState<"password" | "email" | null>(null);
+    const [open, setOpen] = useState(false);
     const [sending, setSending] = useState(false);
 
-    if (!user || !identity) return null;
-
-    const isOwnAccount = identity.id === user.id;
-    const isInactive = user.isActive === false;
-    const close = () => setDialog(null);
-
-    const sendEmail = async () => {
+    const send = async () => {
         setSending(true);
         try {
             await apiRequest(`/users/${user.id}/password-reset-email`, { method: "POST" });
             notify("El correo se enviará en unos momentos", { type: "success" });
         } catch (cause) {
-            notify(getErrorText(cause, "No se pudo enviar el correo. Inténtalo de nuevo."), {
-                type: "error",
-            });
+            const isInactive = cause instanceof HttpError && cause.status === 400;
+            notify(
+                isInactive
+                    ? "La cuenta está inactiva. Recarga la página para ver su estado."
+                    : getErrorText(cause, "No se pudo enviar el correo. Inténtalo de nuevo."),
+                { type: "error" },
+            );
         } finally {
             setSending(false);
-            close();
+            setOpen(false);
         }
     };
+
+    return (
+        <Dialog open={open} onOpenChange={(next) => !sending && setOpen(next)}>
+            <DialogTrigger asChild>
+                <Button type="button" variant="outline" disabled={user.isActive === false}>
+                    <Mail />
+                    Enviar correo
+                </Button>
+            </DialogTrigger>
+            <DialogContent className={DIALOG_CLASS}>
+                <DialogHeader>
+                    <DialogTitle>Enviar correo para establecer la contraseña</DialogTitle>
+                    <DialogDescription>
+                        Se enviará a {user.email} un enlace válido por 24 horas, que reemplaza a los
+                        anteriores. Su contraseña actual seguirá funcionando hasta que establezca otra.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setOpen(false)}
+                        disabled={sending}
+                    >
+                        Cancelar
+                    </Button>
+                    <Button type="button" onClick={() => void send()} disabled={sending}>
+                        <Mail />
+                        {sending ? "Enviando..." : "Enviar correo"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+const PasswordSection = () => {
+    const user = useRecordContext<UserRecord>();
+    const { identity } = useGetIdentity();
+
+    if (!user || !identity) return null;
+
+    const isOwnAccount = identity.id === user.id;
 
     return (
         <section aria-labelledby="user-password-title" className="mt-4 rounded-lg border p-4">
@@ -188,41 +266,14 @@ const PasswordSection = () => {
                 {isOwnAccount
                     ? "Para cambiar tu propia contraseña, envíate el correo con el enlace."
                     : "Define una contraseña nueva o envía un correo para que el usuario establezca la suya."}
-                {isInactive ? " La cuenta está inactiva, así que no se le puede enviar el correo." : ""}
+                {user.isActive === false
+                    ? " La cuenta está inactiva, así que no se le puede enviar el correo."
+                    : ""}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-                {isOwnAccount ? null : (
-                    <Button type="button" variant="outline" onClick={() => setDialog("password")}>
-                        <KeyRound />
-                        Cambiar contraseña
-                    </Button>
-                )}
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setDialog("email")}
-                    disabled={isInactive}
-                >
-                    <Mail />
-                    Enviar correo
-                </Button>
+                {isOwnAccount ? null : <PasswordDialog user={user} />}
+                <EmailDialog user={user} />
             </div>
-
-            <Dialog open={dialog === "password"} onOpenChange={(open) => !open && close()}>
-                <DialogContent>
-                    <PasswordForm user={user} onClose={close} />
-                </DialogContent>
-            </Dialog>
-            <Confirm
-                isOpen={dialog === "email"}
-                title="Enviar correo para establecer la contraseña"
-                content={`Se enviará a ${user.email} un enlace válido por 24 horas. Su contraseña actual seguirá funcionando hasta que establezca otra.`}
-                confirm="Enviar correo"
-                ConfirmIcon={Mail}
-                loading={sending}
-                onConfirm={() => void sendEmail()}
-                onClose={close}
-            />
         </section>
     );
 };

@@ -99,7 +99,7 @@ export const UserEdit = () => {
 
 export const UserShow = () => (
     <Show title="Detalle de usuario">
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 [overflow-wrap:anywhere] md:grid-cols-2">
             <div className="rounded-lg border p-4">
                 <div className="mb-2 text-sm font-medium text-muted-foreground">Identidad</div>
                 <div className="flex flex-col gap-3">
