@@ -210,6 +210,7 @@ const esMessages = {
       },
     },
     users: {
+      notifications: { created: "Usuario creado. El correo se enviará en unos momentos" },
       fields: {
         name: "Nombre",
         lastName: "Apellido",
