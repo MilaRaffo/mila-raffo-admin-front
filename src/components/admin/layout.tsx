@@ -42,7 +42,7 @@ export const Layout = (props: CoreLayoutProps) => {
       >
         <header className="flex h-16 md:h-12 shrink-0 items-center gap-2 px-4">
           <SidebarTrigger className="scale-125 sm:scale-100" />
-          <div className="flex-1 flex items-center" id="breadcrumb" />
+          <div className="flex-1 min-w-0 flex items-center" id="breadcrumb" />
           <LocalesMenuButton />
           <ThemeModeToggle />
           <RefreshButton />
